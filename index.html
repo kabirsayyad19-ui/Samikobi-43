@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Happy Birthday Sami</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      color: #ffd6e0;
+      overflow: hidden;
+      font-family: "Cormorant Garamond", Georgia, serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Hidden video strictly for background music */
+    #bgMusic {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0.001;
+      pointer-events: none;
+    }
+
+    /* Fullscreen canvas for the text-art blooming rose */
+    #roseCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Clean glowing message below the rose */
+    .message {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(6vh, 34px);
+      text-align: center;
+      padding: 0 18px;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 2.2s ease, transform 2.2s ease;
+      z-index: 4;
+    }
+
+    .message.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .message h1 {
+      font-size: clamp(2rem, 7.2vw, 3rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #ffe3ea;
+      text-shadow:
+        0 0 14px rgba(255, 77, 118, 0.7),
+        0 0 32px rgba(220, 20, 60, 0.45);
+      line-height: 1.2;
+    }
+
+    .message p {
+      margin-top: 6px;
+      font-size: clamp(1.3rem, 5vw, 1.75rem);
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      color: #ff9eb5;
+      text-shadow:
+        0 0 12px rgba(255, 85, 130, 0.65),
+        0 0 26px rgba(200, 16, 46, 0.4);
+    }
+
+    /* Tap-to-open screen so phone browser allows audio */
+    .intro-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #140207 0%, #000000 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      cursor: pointer;
+      z-index: 10;
+      transition: opacity 1s ease, visibility 1s ease;
+    }
+
+    .intro-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .pulse-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff4d79;
+      box-shadow: 0 0 18px rgba(255, 77, 121, 0.95), 0 0 36px rgba(220, 20, 60, 0.6);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .intro-text {
+      font-size: 1.25rem;
+      letter-spacing: 0.18em;
+      text-transform: lowercase;
+      color: rgba(255, 214, 224, 0.9);
+      text-shadow: 0 0 14px rgba(255, 77, 121, 0.45);
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        transform: scale(0.88);
+        opacity: 0.55;
+      }
+      50% {
+        transform: scale(1.3);
+        opacity: 1;
+      }
+    }
+
+    /* Minimal sound toggle */
+    .sound-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 140, 170, 0.28);
+      background: rgba(25, 4, 10, 0.6);
+      color: rgba(255, 205, 220, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.6s ease, border-color 0.2s ease;
+      z-index: 8;
+    }
+
+    .sound-btn.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .sound-btn:hover {
+      border-color: rgba(255, 140, 170, 0.65);
+    }
+  </style>
+</head>
+<body>
+  <video
+    id="bgMusic"
+    src="VID_20261216_092504_912.mp4"
+    playsinline
+    webkit-playsinline
+    loop
+    preload="auto"
+  ></video>
+
+  <canvas id="roseCanvas"></canvas>
+
+  <div class="message" id="birthdayMessage">
+    <h1>Happy Birthday Sami</h1>
+    <p>Love you Sami</p>
+  </div>
+
+  <div class="intro-overlay" id="introOverlay">
+    <div class="pulse-dot"></div>
+    <span class="intro-text">tap to open</span>
+  </div>
+
+  <button class="sound-btn" id="soundBtn" aria-label="Toggle sound">
+    <svg id="soundIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+  </button>
+
+  <script>
+    const canvas = document.getElementById("roseCanvas");
+    const ctx = canvas.getContext("2d");
+    const bgMusic = document.getElementById("bgMusic");
+    const overlay = document.getElementById("introOverlay");
+    const messageEl = document.getElementById("birthdayMessage");
+    const soundBtn = document.getElementById("soundBtn");
+    const soundIcon = document.getElementById("soundIcon");
+
+    const iconOn = `
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    `;
+    const iconOff = `
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    `;
+
+    // Offscreen rose painter (sampled into glowing text characters)
+    const OFF_W = 240;
+    const OFF_H = 290;
+    const offCanvas = document.createElement("canvas");
+    offCanvas.width = OFF_W;
+    offCanvas.height = OFF_H;
+    const offCtx = offCanvas.getContext("2d", { willReadFrequently: true });
+
+    const PHRASES = [
+      "LOVE YOU SAMI ♥ ",
+      "HAPPY BIRTHDAY SAMI ♥ "
+    ];
+
+    let viewW = window.innerWidth;
+    let viewH = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let started = false;
+    let startTime = 0;
+    let messageShown = false;
+
+    // Floating sparkles & stardust around the rose
+    const sparkles = Array.from({ length: 28 }, () => ({
+      x: Math.random(),
+      y: Math.random() * 0.85,
+      size: 1.5 + Math.random() * 3.5,
+      speed: 0.6 + Math.random() * 1.4,
+      phase: Math.random() * Math.PI * 2,
+      isStar: Math.random() > 0.55
+    }));
+
+    const embers = Array.from({ length: 22 }, () => ({
+      x: 0.15 + Math.random() * 0.7,
+      y: Math.random(),
+      vy: 0.015 + Math.random() * 0.025,
+      vx: (Math.random() - 0.5) * 0.015,
+      r: 1.2 + Math.random() * 2.2,
+      alpha: 0.25 + Math.random() * 0.55
+    }));
+
+    function resize() {
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+    }
+
+    function easeOutBack(x) {
+      const t = Math.min(Math.max(x, 0), 1);
+      const c1 = 1.35;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function drawLeaf(c, x, y, angle, len, wid, scale) {
+      if (scale <= 0.01) return;
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+      c.scale(scale, scale);
+
+      const grad = c.createLinearGradient(0, 0, len, 0);
+      grad.addColorStop(0, "#0b3d1e");
+      grad.addColorStop(0.55, "#1f7a3e");
+      grad.addColorStop(1, "#48c774");
+
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(len * 0.28, -wid, len * 0.76, -wid * 0.78, len, 0);
+      c.bezierCurveTo(len * 0.76, wid * 0.78, len * 0.28, wid, 0, 0);
+      c.closePath();
+      c.fillStyle = grad;
+      c.fill();
+
+      // Bright leaf vein
+      c.beginPath();
+      c.moveTo(3, 0);
+      c.lineTo(len * 0.88, 0);
+      c.strokeStyle = "rgba(130, 245, 170, 0.7)";
+      c.lineWidth = 2;
+      c.stroke();
+
+      c.restore();
+    }
+
+    function drawPetal(c, x, y, angle, len, wid, cBase, cMid, cTip, rimAlpha) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(angle);
+
+      const grad = c.createLinearGradient(0, 0, 0, -len);
+      grad.addColorStop(0, cBase);
+      grad.addColorStop(0.55, cMid);
+      grad.addColorStop(1, cTip);
+
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.bezierCurveTo(-wid * 0.75, -len * 0.28, -wid * 0.72, -len * 0.92, -wid * 0.14, -len);
+      c.quadraticCurveTo(0, -len * 0.94, wid * 0.14, -len);
+      c.bezierCurveTo(wid * 0.72, -len * 0.92, wid * 0.75, -len * 0.28, 0, 0);
+      c.closePath();
+
+      c.fillStyle = grad;
+      c.fill();
+
+      // Soft rim highlight so each petal stands out clearly in text-mosaic
+      c.strokeStyle = `rgba(255, 195, 212, ${rimAlpha})`;
+      c.lineWidth = 1.8;
+      c.stroke();
+
+      c.restore();
+    }
+
+    function paintOffscreenRose(elapsed) {
+      offCtx.clearRect(0, 0, OFF_W, OFF_H);
+
+      const stemProgress = easeOutCubic(elapsed / 1.45);
+      const leafProgress = easeOutCubic((elapsed - 0.95) / 1.25);
+      const bloomRaw = Math.min(Math.max((elapsed - 1.25) / 3.4, 0), 1);
+      const bloom = easeOutCubic(bloomRaw);
+      const breathe = elapsed > 4.5 ? Math.sin((elapsed - 4.5) * 1.6) * 0.025 : 0;
+      const sway = elapsed > 1.0 ? Math.sin(elapsed * 1.1) * 4.5 * Math.min(elapsed / 4, 1) : 0;
+
+      const baseX = OFF_W * 0.5;
+      const baseY = OFF_H - 18;
+      const headX = baseX + sway;
+      const headY = 104;
+
+      // 1. Growing curved stem
+      const curTopY = baseY - (baseY - (headY + 26)) * stemProgress;
+      const curTopX = baseX + sway * stemProgress;
+
+      const stemGrad = offCtx.createLinearGradient(baseX, baseY, curTopX, curTopY);
+      stemGrad.addColorStop(0, "#0b381b");
+      stemGrad.addColorStop(0.5, "#1f7d40");
+      stemGrad.addColorStop(1, "#3eb868");
+
+      offCtx.beginPath();
+      offCtx.moveTo(baseX, baseY);
+      offCtx.quadraticCurveTo(baseX - 9 + sway * 0.4, (baseY + curTopY) * 0.52, curTopX, curTopY);
+      offCtx.strokeStyle = stemGrad;
+      offCtx.lineWidth = 8.5;
+      offCtx.lineCap = "round";
+      offCtx.stroke();
+
+      // 2. Rose leaves
+      if (leafProgress > 0) {
+        drawLeaf(offCtx, baseX - 3 + sway * 0.35, 194, -2.55 + sway * 0.015, 58, 22, leafProgress);
+        drawLeaf(offCtx, baseX + 2 + sway * 0.45, 174, -0.52 + sway * 0.015, 62, 23, leafProgress);
+        drawLeaf(offCtx, baseX + 1 + sway * 0.2, 224, -0.35 + sway * 0.01, 44, 16, Math.max(0, leafProgress - 0.15) * 1.15);
+      }
+
+      // 3. Green calyx / sepals under rose head
+      if (bloomRaw > 0.02) {
+        const sepScale = Math.min(bloomRaw * 2.2, 1);
+        drawLeaf(offCtx, headX - 6, headY + 34, -2.35, 34, 11, sepScale);
+        drawLeaf(offCtx, headX + 6, headY + 34, -0.78, 34, 11, sepScale);
+        drawLeaf(offCtx, headX, headY + 38, 1.57, 24, 10, sepScale);
+      }
+
+      // 4. Layered blooming red rose head
+      if (bloom > 0.01) {
+        offCtx.save();
+        offCtx.translate(headX, headY);
+        const headScale = 0.24 + (0.76 + breathe) * easeOutBack(Math.min(bloomRaw * 1.05, 1));
+        offCtx.scale(headScale, headScale);
+
+        const open = 0.35 + 0.65 * bloom;
+
+        // Layer 1: Outermost velvet guard petals (7)
+        const n1 = 7;
+        for (let i = 0; i < n1; i++) {
+          const a = (i / n1) * Math.PI * 2 + 0.18;
+          const dist = 16 * open;
+          drawPetal(
+            offCtx,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist,
+            a + Math.PI / 2,
+            66 * open,
+            56 * open,
+            "#2d020d",
+            "#a80a2b",
+            "#ff4775",
+            0.55
+          );
+        }
+
+        // Layer 2: Mid-outer petals (6)
+        const n2 = 6;
+        for (let i = 0; i < n2; i++) {
+          const a = (i / n2) * Math.PI * 2 + 0.65;
+          const dist = 11 * open;
+          drawPetal(
+            offCtx,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist,
+            a + Math.PI / 2,
+            54 * open,
+            47 * open,
+            "#24010a",
+            "#c70f36",
+            "#ff6b92",
+            0.65
+          );
+        }
+
+        // Layer 3: Mid lush petals (6)
+        const n3 = 6;
+        for (let i = 0; i < n3; i++) {
+          const a = (i / n3) * Math.PI * 2 + 0.12;
+          const dist = 7 * open;
+          drawPetal(
+            offCtx,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist,
+            a + Math.PI / 2,
+            42 * open,
+            38 * open,
+            "#30020f",
+            "#df1640",
+            "#ff85a6",
+            0.72
+          );
+        }
+
+        // Layer 4: Inner cupped petals (5)
+        const n4 = 5;
+        for (let i = 0; i < n4; i++) {
+          const a = (i / n4) * Math.PI * 2 + 0.85;
+          const dist = 4 * open;
+          drawPetal(
+            offCtx,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist,
+            a + Math.PI / 2,
+            31 * open,
+            29 * open,
+            "#3c0413",
+            "#eb214b",
+            "#ffa6be",
+            0.8
+          );
+        }
+
+        // Layer 5: Tight inner swirl (5)
+        const n5 = 5;
+        for (let i = 0; i < n5; i++) {
+          const a = (i / n5) * Math.PI * 2 + 0.3;
+          const dist = 2 * open;
+          drawPetal(
+            offCtx,
+            Math.cos(a) * dist,
+            Math.sin(a) * dist,
+            a + Math.PI / 2,
+            20 * open,
+            20 * open,
+            "#4d051a",
+            "#f5315c",
+            "#ffd0de",
+            0.88
+          );
+        }
+
+        // Velvet rose center spiral
+        const coreGrad = offCtx.createRadialGradient(0, 0, 1, 0, 0, 14);
+        coreGrad.addColorStop(0, "#4a0314");
+        coreGrad.addColorStop(0.6, "#b80d32");
+        coreGrad.addColorStop(1, "rgba(255, 130, 165, 0)");
+        offCtx.beginPath();
+        offCtx.arc(0, 0, 13, 0, Math.PI * 2);
+        offCtx.fillStyle = coreGrad;
+        offCtx.fill();
+
+        offCtx.beginPath();
+        for (let t = 0; t < Math.PI * 3.6; t += 0.18) {
+          const r = t * 1.15;
+          const sx = Math.cos(t) * r;
+          const sy = Math.sin(t) * r;
+          if (t === 0) offCtx.moveTo(sx, sy);
+          else offCtx.lineTo(sx, sy);
+        }
+        offCtx.strokeStyle = "rgba(255, 195, 212, 0.9)";
+        offCtx.lineWidth = 2.1;
+        offCtx.stroke();
+
+        offCtx.restore();
+      }
+    }
+
+    function drawFourPointStar(x, y, size, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = `rgba(255, 224, 232, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 2.2);
+      ctx.quadraticCurveTo(0, 0, size * 2.2, 0);
+      ctx.quadraticCurveTo(0, 0, 0, size * 2.2);
+      ctx.quadraticCurveTo(0, 0, -size * 2.2, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -size * 2.2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function renderFrame(now) {
+      requestAnimationFrame(renderFrame);
+
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      if (!started) return;
+
+      const elapsed = (now - startTime) / 1000;
+
+      if (!messageShown && elapsed >= 3.4) {
+        messageEl.classList.add("visible");
+        messageShown = true;
+      }
+
+      // Compute responsive drawing area centered slightly above the bottom message
+      const maxH = viewH * 0.74;
+      const maxW = viewW * 0.94;
+      const aspect = OFF_W / OFF_H;
+      let drawH = maxH;
+      let drawW = drawH * aspect;
+      if (drawW > maxW) {
+        drawW = maxW;
+        drawH = drawW / aspect;
+      }
+
+      const originX = (viewW - drawW) * 0.5;
+      const originY = Math.max(16, (viewH - drawH) * 0.38);
+
+      // Soft crimson aura behind the blooming rose
+      const auraStrength = Math.min(Math.max((elapsed - 1.1) / 3.0, 0), 1);
+      if (auraStrength > 0) {
+        const auraX = originX + drawW * 0.5;
+        const auraY = originY + drawH * 0.36;
+        const auraR = drawW * 0.78;
+        const aura = ctx.createRadialGradient(auraX, auraY, 6, auraX, auraY, auraR);
+        aura.addColorStop(0, `rgba(225, 22, 72, ${0.26 * auraStrength})`);
+        aura.addColorStop(0.5, `rgba(140, 10, 42, ${0.12 * auraStrength})`);
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, viewW, viewH);
+      }
+
+      // Floating glowing stardust embers
+      for (const e of embers) {
+        e.y -= e.vy * 0.012;
+        e.x += e.vx * 0.012;
+        if (e.y < -0.05) {
+          e.y = 1.05;
+          e.x = 0.15 + Math.random() * 0.7;
+        }
+        ctx.beginPath();
+        ctx.arc(e.x * viewW, e.y * viewH, e.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 130, 165, ${e.alpha * auraStrength})`;
+        ctx.fill();
+      }
+
+      // Paint rose offscreen and sample into text grid
+      paintOffscreenRose(elapsed);
+      const imgData = offCtx.getImageData(0, 0, OFF_W, OFF_H).data;
+
+      // Crisp readable character cell size
+      const cols = Math.max(40, Math.min(62, Math.floor(drawW / 6.8)));
+      const cellW = drawW / cols;
+      const cellH = cellW * 1.18;
+      const rows = Math.floor(drawH / cellH);
+      const fontSize = Math.max(7, Math.floor(cellH * 0.94));
+
+      ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      for (let r = 0; r < rows; r++) {
+        const phrase = PHRASES[r % PHRASES.length];
+        const sampleY = Math.min(OFF_H - 1, Math.floor(((r + 0.5) / rows) * OFF_H));
+
+        for (let c = 0; c < cols; c++) {
+          const sampleX = Math.min(OFF_W - 1, Math.floor(((c + 0.5) / cols) * OFF_W));
+          const idx = (sampleY * OFF_W + sampleX) * 4;
+          const a = imgData[idx + 3];
+
+          if (a > 36) {
+            const red = Math.min(255, Math.floor(imgData[idx] * 1.15));
+            const green = Math.min(255, Math.floor(imgData[idx + 1] * 1.12));
+            const blue = Math.min(255, Math.floor(imgData[idx + 2] * 1.15));
+
+            const ch = phrase[(c + r * 3) % phrase.length];
+            const px = originX + (c + 0.5) * cellW;
+            const py = originY + (r + 0.5) * cellH;
+
+            ctx.fillStyle = `rgba(${red}, ${green}, ${blue}, ${(a / 255).toFixed(2)})`;
+            ctx.fillText(ch, px, py);
+          }
+        }
+      }
+
+      // Twinkling sparkles around the rose
+      if (auraStrength > 0.1) {
+        for (const s of sparkles) {
+          const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(elapsed * s.speed * 2.2 + s.phase));
+          const sx = originX + (s.x * 1.2 - 0.1) * drawW;
+          const sy = originY + s.y * drawH;
+          const alpha = twinkle * auraStrength * 0.85;
+          if (s.isStar) {
+            drawFourPointStar(sx, sy, s.size, alpha);
+          } else {
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.size * 0.65, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 200, 215, ${alpha})`;
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function startSurprise() {
+      if (started) return;
+      started = true;
+      startTime = performance.now();
+
+      bgMusic.muted = false;
+      bgMusic.currentTime = 0;
+      const p = bgMusic.play();
+      if (p !== undefined) {
+        p.catch(() => {
+          bgMusic.muted = true;
+          soundIcon.innerHTML = iconOff;
+          bgMusic.play();
+        });
+      }
+
+      overlay.classList.add("hidden");
+      soundBtn.classList.add("active");
+    }
+
+    overlay.addEventListener("click", startSurprise);
+
+    soundBtn.addEventListener("click", () => {
+      bgMusic.muted = !bgMusic.muted;
+      soundIcon.innerHTML = bgMusic.muted ? iconOff : iconOn;
+    });
+
+    requestAnimationFrame(renderFrame);
+  </script>
+</body>
+</html>
